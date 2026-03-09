@@ -1,30 +1,19 @@
 const express = require('express');
 const router = express.Router();
-const nodemailer = require('nodemailer');
+const { Resend } = require('resend');
 
 router.post('/', async (req, res) => {
   const { name, email, phone, message } = req.body;
 
   if (!name || !email || !message) {
-    return res.status(400).json({
-      success: false,
-      error: 'Name, email, and message are required.'
-    });
+    return res.status(400).json({ success: false, error: 'Name, email, and message are required.' });
   }
 
   try {
-    const transporter = nodemailer.createTransport({
-      host: 'smtp.gmail.com',
-      port: 587,
-      secure: false,
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
-      },
-    });
+    const resend = new Resend(process.env.RESEND_API_KEY);
 
-    await transporter.sendMail({
-      from: process.env.EMAIL_USER,
+    await resend.emails.send({
+      from: 'Dahlia Resort <onboarding@resend.dev>',
       to: process.env.EMAIL_TO,
       subject: 'New Contact Form Message - Dahlia Resort',
       html: `
@@ -33,17 +22,6 @@ router.post('/', async (req, res) => {
         <p><strong>Email:</strong> ${email}</p>
         <p><strong>Phone:</strong> ${phone || 'Not provided'}</p>
         <p><strong>Message:</strong> ${message}</p>
-      `,
-    });
-
-    await transporter.sendMail({
-      from: process.env.EMAIL_USER,
-      to: email,
-      subject: 'Thank you for contacting Dahlia Resort',
-      html: `
-        <h2>Hello ${name},</h2>
-        <p>Thank you for reaching out. We will get back to you shortly.</p>
-        <p>Warm regards,<br/>Dahlia Resort Team</p>
       `,
     });
 
